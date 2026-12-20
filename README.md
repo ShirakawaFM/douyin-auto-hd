@@ -1,8 +1,10 @@
 <div align="center">
 
-<img src="assets/banner.svg" alt="抖音网页版自动最高画质：打开视频，就是当前能给的最清晰那一档" width="100%" />
+<img src=".github/media/cover.svg" width="100%" alt="Douyin Auto HD · Video / Quality / Playback" />
 
-**打开视频就自动切到当前可用的最高清晰度，不用每次手动点「清晰度」。**
+**打开抖音网页版，扩展会从当前视频提供的清晰度中选出最高一档。**
+
+[安装](#安装)　 · 　[使用说明](#使用说明)　 · 　[权限与隐私](#权限与隐私)
 
 一个基于 Manifest V3、最小权限的 Chrome / Edge 浏览器扩展。
 
@@ -434,6 +436,6 @@ douyin-auto-hd/
 
 [更新日志](CHANGELOG.md) · [贡献指南](CONTRIBUTING.md) · [发布手册](docs/PUBLISHING.md)
 
-<img src="assets/footer.svg" alt="ShirakawaFM / 白川方明" width="100%" />
+<img src=".github/media/signature.svg" width="100%" alt="ShirakawaFM" />
 
 </div>

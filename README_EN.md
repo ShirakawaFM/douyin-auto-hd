@@ -1,8 +1,10 @@
 <div align="center">
 
-<img src="assets/banner-en.svg" alt="Douyin Auto HD: open a video and it starts at the best quality available" width="100%" />
+<img src=".github/media/cover.svg" width="100%" alt="Douyin Auto HD · Video / Quality / Playback" />
 
-**Open a video and it switches to the best available resolution automatically — no more clicking "Quality" every time.**
+**Open a Douyin video and the extension selects the highest quality that video offers.**
+
+[Installation](#installation)　 · 　[Usage](#usage)　 · 　[Features](#features)
 
 A minimal-permission Chrome / Edge extension built on Manifest V3.
 
@@ -445,3 +447,5 @@ If this project saves you clicks every day, a ⭐ Star is appreciated.
 [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Publishing guide](docs/PUBLISHING.md)
 
 </div>
+
+<img src=".github/media/signature.svg" width="100%" alt="ShirakawaFM" />
