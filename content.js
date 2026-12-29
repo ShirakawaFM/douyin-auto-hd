@@ -30,7 +30,7 @@
   const SCAN_THROTTLE = 500;        // 相邻自动尝试最小间隔（毫秒）
   const RESET_POLL = 5000;          // 画质重置巡检间隔（同时作为心跳）
 
-  const DEBUG = true;               // 调试开关，排查完成后可改为 false
+  const DEBUG = false;               // 调试开关，排查完成后可改为 false
   function debug(...args) {
     if (!DEBUG) return;
     try { console.log('[抖音HD]', ...args); } catch (e) {}
@@ -533,7 +533,12 @@
       let options = findQualityOptions();
       if (!options.length) {
         const trigger = findQualityTrigger();
-        if (trigger) { safeClick(findClickableUp(trigger, 5) || trigger); await sleep(600); options = findQualityOptions(); }
+        if (trigger) {
+          safeClick(findClickableUp(trigger, 5) || trigger);
+          await sleep(600);
+          if (!config.enabled) return;
+          options = findQualityOptions();
+        }
       }
       const target = options.find(o => o.score === score) || pickBest(dedupeOptions(options));
       if (target) {
@@ -547,7 +552,7 @@
   // ---------------- 手动降画质拦截 ----------------
   function onDocClick(e) {
     try {
-      if (suppressIntercept || switching) return;
+      if (!config.enabled || suppressIntercept || switching) return;
       if (isLiveStream) return;
       const opt = findQualityOptionFromEvent(e);
       if (!opt) return;
@@ -620,7 +625,7 @@
         const best = pickBestUnderCeiling(dedupeOptions(options), ceiling);
 
         // 诊断输出（约每 3 秒一次）
-        if (now - lastDebugAt > 3000) {
+        if (DEBUG && now - lastDebugAt > 3000) {
           lastDebugAt = now;
           debug('scan', JSON.stringify({
             video: (video.videoWidth || 0) + 'x' + (video.videoHeight || 0),
@@ -654,6 +659,7 @@
 
         // 6) 切换后复读真实画质，回写状态与日志
         await sleep(250);
+        if (!config.enabled) return;
         const after = detectCurrentQuality();
         if (after) {
           currentQuality = after.raw || after.label;
@@ -672,8 +678,26 @@
 
   // ---------------- 扫描调度 ----------------
   let scanTimer = null;
+  let pollTimer = null;
+
+  // 同步初始配置、弹窗开关和其他标签页的设置。停用时不再监听整页 DOM。
+  function syncScanning(delay) {
+    if (!config.enabled) {
+      if (observer) observer.disconnect();
+      observer = null;
+      clearTimeout(scanTimer);
+      clearInterval(pollTimer);
+      scanTimer = pollTimer = null;
+      if (modalEl) closeModal();
+      return;
+    }
+    if (!observer) startObserver();
+    if (pollTimer === null) pollTimer = setInterval(switchIfNeeded, RESET_POLL);
+    scheduleScan(delay);
+  }
+
   function scheduleScan(delay = 600) {
-    if (scanTimer) return;
+    if (!config.enabled || scanTimer !== null) return;
     scanTimer = setTimeout(() => {
       scanTimer = null;
       switchIfNeeded();
@@ -707,16 +731,16 @@
   // ---------------- 配置读写 ----------------
   function loadConfig() {
     try {
-      if (typeof chrome === 'undefined' || !chrome.storage || !chrome.storage.local) return;
+      if (typeof chrome === 'undefined' || !chrome.storage || !chrome.storage.local) return syncScanning(300);
       chrome.storage.local.get(CONFIG_KEY, (res) => {
-        if (chrome.runtime.lastError) return;
+        if (chrome.runtime.lastError) return syncScanning(300);
         const stored = res && res[CONFIG_KEY];
         if (stored && typeof stored.enabled === 'boolean') config.enabled = stored.enabled;
         if (stored && typeof stored.target === 'string') config.target = stored.target;
         addLog('配置已加载：' + (config.enabled ? '开' : '关') + '，目标清晰度：' + (config.target === 'max' ? '最高' : config.target.toUpperCase()));
-        scheduleScan(100);
+        syncScanning(100);
       });
-    } catch (e) {}
+    } catch (e) { syncScanning(300); }
   }
 
   function saveConfig() {
@@ -760,7 +784,7 @@
           config.enabled = !!msg.value;
           saveConfig();
           addLog(config.enabled ? '已开启自动最高画质' : '已关闭自动最高画质');
-          if (config.enabled) scheduleScan(50);
+          syncScanning(50);
           sendResponse({ ok: true, enabled: config.enabled });
           break;
         case 'RESET':
@@ -794,7 +818,7 @@
           }
           changed = true;
         }
-        if (changed && config.enabled) scheduleScan(50);
+        if (changed) syncScanning(50);
       });
     }
   }
@@ -820,22 +844,12 @@
     // 手动降画质拦截（捕获阶段，早于 React 委托处理）
     document.addEventListener('click', onDocClick, true);
 
-    // 全局监听 body（含 portal 挂载的画质浮层）
-    startObserver();
-
-    // 定期巡检（心跳）：处理画质被页面重置 + 保证脚本持续活跃响应 popup
-    setInterval(() => {
-      if (config.enabled) switchIfNeeded();
-    }, RESET_POLL);
-
     addLog('内容脚本已注入，等待播放器…');
 
     // 一次性诊断：探测播放器实例与画质 API（用于后续实现免悬停直切）
-    try {
-      setTimeout(() => { debug('player', JSON.stringify(discoverPlayerAPI())); }, 2500);
-    } catch (e) {}
-
-    scheduleScan(300);
+    if (DEBUG) setTimeout(() => {
+      if (config.enabled) debug('player', JSON.stringify(discoverPlayerAPI()));
+    }, 2500);
   }
 
   init();
